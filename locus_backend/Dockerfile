@@ -1,5 +1,5 @@
-# ---- Stage 1: Build the application ----
-FROM golang:1.25.2-alpine AS builder
+# ---- Stage 1: Build ----
+FROM golang:1.25.5-alpine AS builder
 
 WORKDIR /app
 
@@ -11,13 +11,16 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     go build -o locus ./cmd/locus
 
-# ---- Stage 2: Create a minimal runtime image ----
+
+# ---- Stage 2: Runtime ----
 FROM gcr.io/distroless/static-debian12
 
 WORKDIR /app
 
 COPY --from=builder /app/locus .
-COPY cmd/locus/config.json .
+COPY --from=builder /app/migrations ./migrations
+
+USER nonroot:nonroot
 
 EXPOSE 8080
 
